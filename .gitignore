@@ -1,0 +1,15 @@
+# Configuracion de editores
+.vscode/
+.idea/
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Dependencias
+node_modules/
+
+# Archivos temporales y logs
+*.tmp
+*.log
