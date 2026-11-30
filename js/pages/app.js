@@ -1,9 +1,12 @@
 import AuthService from "../services/AuthService.js";
 import PostService from "../services/PostService.js";
+import CommentService from "../services/CommentService.js";
 import {
   composerTemplate,
   postCardTemplate,
   postModalTemplate,
+  commentsSectionTemplate,
+  commentTemplate,
 } from "../templates.js";
 
 /**
@@ -82,6 +85,20 @@ function setupEventListeners() {
 });
   // TODO: 4. Escuchar 'submit' en modalRoot y pasarle la función createPost
   modalRoot.addEventListener('submit', createPost);
+
+  // Delegación de eventos para los botones Comentar
+  // generados dinámicamente en las tarjetas del feed.
+  postsContainer.addEventListener('click', (e) => {
+  const commentBtn = e.target.closest('.comment-btn');
+
+  if (commentBtn) {
+    toggleComments(commentBtn);
+  }
+});
+
+// Delegación de eventos para los formularios de comentarios
+// generados dinámicamente en las publicaciones.
+postsContainer.addEventListener('submit', createComment);
 }
 
 /**
@@ -161,6 +178,107 @@ async function createPost(e) {
   } catch (error) {
   // TODO: 5. En el catch, llamar a handleError(error)
   handleError(error);
+  }
+}
+
+/**
+ * Abre o cierra la sección de comentarios de una publicación.
+ *
+ * @param {HTMLElement} button Botón Comentar seleccionado.
+ */
+async function toggleComments(button) {
+  const postId = Number(button.dataset.postId);
+  const card = button.closest('.post-card');
+
+  const commentsSection = card.querySelector('.comments-section');
+
+  // Si la sección ya existe, la cerramos.
+  if (commentsSection) {
+    commentsSection.remove();
+    return;
+  }
+
+  // Generamos la sección de comentarios para el usuario actual.
+  const currentUser = AuthService.getUser();
+
+  card.insertAdjacentHTML(
+    'beforeend',
+    commentsSectionTemplate({ id: postId }, currentUser)
+  );
+
+  // Consultamos los comentarios de la publicación.
+  try {
+    await loadComments(postId);
+  } catch (error) {
+    handleError(error);
+  }
+}
+
+/**
+ * Consulta los comentarios de una publicación y
+ * los muestra dentro de su sección correspondiente.
+ *
+ * @param {number} postId Identificador de la publicación.
+ */
+async function loadComments(postId) {
+  const comments = await CommentService.getByPost(postId);
+
+  const commentsList = document.getElementById(`comments-${postId}`);
+
+  // Verificamos que la sección continúe abierta.
+  if (!commentsList) {
+    return;
+  }
+
+  // Generamos el HTML de cada comentario.
+  commentsList.innerHTML = comments
+    .map(comment => commentTemplate(comment))
+    .join('');
+}
+
+/**
+ * Registra un comentario en la publicación seleccionada
+ * y actualiza su sección de comentarios.
+ *
+ * @param {Event} e Evento submit del formulario.
+ */
+async function createComment(e) {
+
+  // Verificamos que el evento corresponda
+  // a un formulario de comentarios.
+  if (!e.target.matches('.comment-form')) {
+    return;
+  }
+
+  // Evitamos que el navegador recargue la página.
+  e.preventDefault();
+
+  const form = e.target;
+
+  // Obtenemos el identificador de la publicación.
+  const postId = Number(form.dataset.postId);
+
+  // Recuperamos el contenido del comentario.
+  const input = form.querySelector('.comment-input');
+  const text = input.value.trim();
+
+  // Evitamos enviar comentarios vacíos.
+  if (!text) {
+    return;
+  }
+
+  try {
+    // Registramos el comentario mediante la API REST.
+    await CommentService.create(postId, text);
+
+    // Limpiamos el campo de texto.
+    form.reset();
+
+    // Actualizamos los comentarios de esta publicación.
+    await loadComments(postId);
+
+  } catch (error) {
+    handleError(error);
   }
 }
 

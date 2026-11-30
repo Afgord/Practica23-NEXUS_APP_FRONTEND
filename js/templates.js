@@ -59,7 +59,8 @@ export const postCardTemplate = (post) => `
     </div>
     <div class="post-actions">
         <button class="action-btn"><i class="far fa-thumbs-up"></i> Me gusta</button>
-        <button class="action-btn"><i class="far fa-comment"></i> Comentar</button>
+        <button class="action-btn comment-btn" data-post-id="${post.id}">
+        <i class="far fa-comment"></i> Comentar </button>
     </div>
 `;
 
@@ -102,29 +103,47 @@ export const postModalTemplate = () => `
  * Sección de comentarios de un post: la lista y el campo para escribir.
  * Se agrega al final de la tarjeta del post.
  *
- * TODO: POST_ID → post.id (2 lugares)   USUARIO → currentUser.username
+ * @param {Object} post Publicación seleccionada.
+ * @param {Object} currentUser Usuario autenticado.
+ * @returns {string} HTML de la sección de comentarios.
  */
 export const commentsSectionTemplate = (post, currentUser) => `
     <div class="comments-section">
-        <div class="comments-list" id="comments-POST_ID"></div>
-        <form class="comment-form" data-post-id="POST_ID">
-            <img class="avatar" style="width: 32px; height: 32px;" src="https://ui-avatars.com/api/?name=USUARIO&background=4F46E5&color=fff" alt="Avatar">
-            <input type="text" class="comment-input" placeholder="Escribe un comentario..." required>
+        <div class="comments-list" id="comments-${post.id}"></div>
+        <form class="comment-form" data-post-id="${post.id}">
+            <img class="avatar" style="width: 32px; height: 32px;"
+                src="${avatarUrl(currentUser.username, '4F46E5')}" alt="Avatar">
+            <input type="text" class="comment-input"
+                placeholder="Escribe un comentario..." required>
         </form>
     </div>
 `;
 
 /**
- * Burbuja de un comentario. Se inyecta en #comments-{postId}.
+ * Escapa caracteres HTML del texto recibido.
  *
- * TODO: AUTOR → comment.user.username (2 lugares)   TEXTO → comment.text
+ * @param {string} value Texto original.
+ * @returns {string} Texto seguro para insertar en HTML.
+ */
+const escapeHtml = (value) => {
+    const element = document.createElement('div');
+    element.textContent = value;
+    return element.innerHTML;
+};
+
+/**
+ * Genera la burbuja de un comentario.
+ *
+ * @param {Object} comment Comentario obtenido de la API.
+ * @returns {string} HTML del comentario.
  */
 export const commentTemplate = (comment) => `
     <div class="comment">
-        <img class="avatar" style="width: 32px; height: 32px;" src="https://ui-avatars.com/api/?name=AUTOR&background=random&color=fff" alt="Avatar">
+        <img class="avatar" style="width: 32px; height: 32px;"
+            src="${avatarUrl(comment.user.username)}" alt="Avatar">
         <div class="comment-bubble">
-            <div class="comment-user">AUTOR</div>
-            <div class="comment-text">TEXTO</div>
+            <div class="comment-user">${escapeHtml(comment.user.username)}</div>
+            <div class="comment-text">${escapeHtml(comment.text)}</div>
         </div>
     </div>
 `;
